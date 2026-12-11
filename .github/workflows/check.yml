@@ -1,0 +1,29 @@
+name: check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  profile:
+    name: profile README
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Profile README is present and bilingual
+        run: |
+          f=profile/README.md
+          test -s "$f" || { echo "::error file=$f::profile README is missing or empty"; exit 1; }
+          grep -q "Проекты" "$f" || { echo "::error file=$f::Russian section is missing"; exit 1; }
+          grep -q "Projects" "$f" || { echo "::error file=$f::English section is missing"; exit 1; }
+      - name: Links answer
+        run: |
+          grep -oE 'https://[^) ]+' profile/README.md | sort -u | while read -r url; do
+            code=$(curl -s -o /dev/null -L -w '%{http_code}' --max-time 20 "$url" || echo 000)
+            echo "$code $url"
+            case "$code" in 2*|3*) ;; *) echo "::warning::$url answered $code" ;; esac
+          done
